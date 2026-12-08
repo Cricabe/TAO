@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taowallet"
+version = "0.1.0"
+description = "Billetera TAO (Bittensor) de autocustodia, swaps por ChangeNOW y análisis de costos de scalping"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+tao-wallet = "taowallet.cli:main"
+
+[tool.setuptools]
+packages = ["taowallet"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
