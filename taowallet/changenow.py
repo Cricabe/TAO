@@ -1,12 +1,16 @@
 """ChangeNOW API client (https://changenow.io).
 
-ChangeNOW is a centralized, non-custodial *instant swap* service - not a DEX:
-you send coins to a deposit address they give you and they send the other
-asset to your payout address.  There is no order book and no limit order.
+ChangeNOW is a company-run *instant swap* service - not a DEX: you send coins
+to a one-time deposit address it generates, it trades through third-party
+liquidity, and it sends the other asset to your payout address.  While the
+swap runs the funds are under its control and it can hold them for AML/KYC
+review.  There is no order book and no limit order.
 
 Quotes (v1 ``exchange-amount`` / ``min-amount``) work without an API key.
-Creating an exchange needs a (free) partner API key, read from the
-``CHANGENOW_API_KEY`` environment variable - never hard-code it.
+Creating an exchange and reading its status need a (free) partner API key,
+read from the ``CHANGENOW_API_KEY`` environment variable - never hard-code it.
+The v1 standard flow is used because v2 endpoints may need manual activation
+per key; note that v1 carries the key in the URL path.
 """
 
 from __future__ import annotations
@@ -22,8 +26,9 @@ from .http import HttpError, Transport, request_json, urllib_transport
 BASE_URL = "https://api.changenow.io"
 API_KEY_ENV = "CHANGENOW_API_KEY"
 
-# Statuses after which an exchange will not change any more.
-FINAL_STATUSES = frozenset({"finished", "failed", "refunded", "expired"})
+# Statuses after which an exchange will not change any more.  Anything else,
+# including values the docs do not list, is treated as still in progress.
+FINAL_STATUSES = frozenset({"finished", "failed", "refunded"})
 # Every status the API documents, in the order a healthy exchange goes through.
 KNOWN_STATUSES = (
     "new",
@@ -35,7 +40,6 @@ KNOWN_STATUSES = (
     "failed",
     "refunded",
     "verifying",
-    "expired",
 )
 
 STATUS_ES = {
@@ -45,10 +49,9 @@ STATUS_ES = {
     "exchanging": "intercambiando",
     "sending": "enviando a tu dirección de pago",
     "finished": "terminado",
-    "failed": "falló (contacta soporte con el id)",
-    "refunded": "reembolsado a tu dirección de reembolso",
-    "verifying": "retenido para verificación (KYC/AML) - revisa tu correo/soporte",
-    "expired": "expirado (no llegó el depósito a tiempo)",
+    "failed": "falló: escribe a support@changenow.io con el id para pedir el reembolso",
+    "refunded": "reembolsado a la dirección de reembolso",
+    "verifying": "RETENIDO para verificación AML/KYC: ChangeNOW pedirá documentos; no tiene plazo fijo",
 }
 
 
@@ -234,6 +237,7 @@ class ChangeNow:
             "extraId": payout_extra_id or "",
             "refundAddress": (refund_address or "").strip(),
             "refundExtraId": refund_extra_id or "",
+            "flow": "standard",
         }
         data = self._call("POST", f"/v1/transactions/{urllib.parse.quote(key, safe='')}", payload=body)
         if not isinstance(data, dict) or not data.get("id") or not data.get("payinAddress"):

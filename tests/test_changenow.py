@@ -101,6 +101,7 @@ def test_create_exchange_sends_expected_body_and_never_retries(transport, no_sle
         "extraId": "",
         "refundAddress": "5Refund",
         "refundExtraId": "",
+        "flow": "standard",
     }
 
 

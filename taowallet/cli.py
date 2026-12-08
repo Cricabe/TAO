@@ -12,12 +12,14 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any, Callable, Sequence
 
-from . import __version__
+from . import __version__, ss58, swap as swaplog
 from .analysis import Scenario, best_row, history_report, measure_many
 from .changenow import FINAL_STATUSES, ChangeNow, ChangeNowError, describe_status
+from .errors import ChainError, WalletError
 from .http import HttpError
 from .market import fetch_minute_closes
 from .paper import PaperConfig, PaperTrader
+from .units import format_tao, tao_to_rao
 from .scalping import (
     breakeven_rise_buy_first,
     breakeven_win_rate,
@@ -348,6 +350,441 @@ def cmd_simular(args: argparse.Namespace, ctx: Context) -> int:
 
 
 # --------------------------------------------------------------------------
+# wallet: keys never leave this machine
+# --------------------------------------------------------------------------
+
+MIN_PASSWORD = 8
+MNEMONIC_LENGTHS = (12, 15, 18, 21, 24)
+CLEAR_SCREEN = "\033[H\033[2J\033[3J"
+ENDPOINT_ENV = "TAOWALLET_ENDPOINT"
+WALLET_PATH_ENV = "TAOWALLET_WALLETS"
+
+
+def _wallet_module(ctx: Context) -> Any:
+    if ctx.wallet is None:
+        try:
+            from . import wallet as module
+        except ImportError as exc:
+            raise UserError(
+                "Faltan las librerías de billetera. Instálalas con:  pip install 'taowallet[wallet]'"
+                f"  ({exc})"
+            ) from None
+        ctx.wallet = module
+    return ctx.wallet
+
+
+def _chain_module(ctx: Context) -> Any:
+    if ctx.chain is None:
+        try:
+            from . import chain as module
+        except ImportError as exc:
+            raise UserError(
+                "Faltan las librerías de red. Instálalas con:  pip install 'taowallet[wallet]'"
+                f"  ({exc})"
+            ) from None
+        ctx.chain = module
+    return ctx.chain
+
+
+def _wallet_path(args: argparse.Namespace, ctx: Context) -> "str | None":
+    return getattr(args, "ruta", None) or ctx.env.get(WALLET_PATH_ENV) or None
+
+
+def _endpoint(args: argparse.Namespace, ctx: Context) -> "str | None":
+    return getattr(args, "red", None) or ctx.env.get(ENDPOINT_ENV) or None
+
+
+def _require_tty(ctx: Context, what: str) -> None:
+    if not ctx.is_tty():
+        raise UserError(
+            f"'{what}' necesita una terminal interactiva: maneja secretos que no deben quedar "
+            "en archivos, tuberías ni registros."
+        )
+
+
+def _new_password(ctx: Context) -> str:
+    ctx.out(f"Elige una contraseña para cifrar la llave en este equipo (mínimo {MIN_PASSWORD} caracteres).")
+    ctx.out("No reemplaza a la frase semilla: sin la frase, un disco dañado significa perder los fondos.")
+    for _ in range(3):
+        first = ctx.getpass("Contraseña: ")
+        if len(first) < MIN_PASSWORD:
+            ctx.out(f"Muy corta; usa al menos {MIN_PASSWORD} caracteres.")
+            continue
+        if first != ctx.getpass("Repite la contraseña: "):
+            ctx.out("No coinciden.")
+            continue
+        return first
+    raise UserError("No se pudo definir la contraseña.")
+
+
+def _confirm(ctx: Context, word: str, prompt: str) -> bool:
+    answer = ctx.input(f"{prompt} Escribe {word} para continuar: ")
+    return answer.strip() == word
+
+
+def cmd_crear(args: argparse.Namespace, ctx: Context) -> int:
+    wallet = _wallet_module(ctx)
+    path = _wallet_path(args, ctx)
+    _require_tty(ctx, "crear")
+    if wallet.exists(args.nombre, path):
+        raise UserError(f"Ya existe una billetera llamada '{args.nombre}'. No se sobrescribe; usa otro --nombre.")
+    password = _new_password(ctx)
+    info, mnemonic = wallet.create(args.nombre, path, password, words=args.palabras)
+    words = mnemonic.split()
+
+    ctx.out("\nBilletera creada.")
+    ctx.out(f"  Nombre:    {info.name}")
+    ctx.out(f"  Dirección: {info.address}")
+    ctx.out(f"  Archivo:   {info.path}\n")
+    ctx.out("FRASE SEMILLA - se muestra UNA sola vez. Anótala en papel, en orden:\n")
+    for i in range(0, len(words), 4):
+        ctx.out("   " + "  ".join(f"{i + j + 1:>2}. {w:<10}" for j, w in enumerate(words[i : i + 4])))
+    ctx.out("")
+    ctx.out("  - Quien tenga estas palabras controla tus TAO. Nadie legítimo te las va a pedir.")
+    ctx.out("  - No las pegues en chats, correos, notas en la nube ni les saques captura.")
+    ctx.out("  - Si las pierdes y además olvidas la contraseña o pierdes el archivo, los fondos se pierden.\n")
+
+    checks = (3, len(words))
+    confirmed = False
+    for _ in range(3):
+        answer = ctx.input(f"Para confirmar que la anotaste, escribe las palabras {checks[0]} y {checks[1]}: ")
+        if answer.lower().split() == [words[checks[0] - 1], words[checks[1] - 1]]:
+            confirmed = True
+            break
+        ctx.out("No coincide con lo que se mostró; revisa tu anotación.")
+    ctx.out(CLEAR_SCREEN, end="")
+    if confirmed:
+        ctx.out("Respaldo confirmado. La pantalla se limpió; la frase no quedó guardada en ningún archivo.")
+    else:
+        ctx.out("ATENCIÓN: no confirmaste el respaldo. La billetera existe, pero si no anotaste la frase")
+        ctx.out("no deposites fondos en ella: crea otra con un nombre distinto.")
+    ctx.out(f"Tu dirección para recibir TAO: {info.address}")
+    return 0 if confirmed else 1
+
+
+def cmd_importar(args: argparse.Namespace, ctx: Context) -> int:
+    wallet = _wallet_module(ctx)
+    path = _wallet_path(args, ctx)
+    _require_tty(ctx, "importar")
+    if wallet.exists(args.nombre, path):
+        raise UserError(f"Ya existe una billetera llamada '{args.nombre}'. No se sobrescribe; usa otro --nombre.")
+    phrase = " ".join(ctx.getpass("Frase semilla (no se muestra al escribir): ").lower().split())
+    if len(phrase.split()) not in MNEMONIC_LENGTHS:
+        raise UserError("La frase debe tener 12, 15, 18, 21 o 24 palabras.")
+    password = _new_password(ctx)
+    info = wallet.restore(args.nombre, path, phrase, password)
+    ctx.out(f"Billetera '{info.name}' importada.")
+    ctx.out(f"Dirección: {info.address}")
+    ctx.out("Comprueba que sea la dirección que esperabas antes de usarla.")
+    return 0
+
+
+def cmd_billeteras(args: argparse.Namespace, ctx: Context) -> int:
+    wallet = _wallet_module(ctx)
+    found = wallet.list_wallets(_wallet_path(args, ctx))
+    if not found:
+        ctx.out("No hay billeteras todavía. Crea una con:  tao-wallet crear")
+        return 0
+    for info in found:
+        ctx.out(f"{info.name:16} {info.address}")
+    return 0
+
+
+def _own_address(args: argparse.Namespace, ctx: Context) -> str:
+    wallet = _wallet_module(ctx)
+    path = _wallet_path(args, ctx)
+    if not wallet.exists(args.nombre, path):
+        raise UserError(f"No existe la billetera '{args.nombre}'. Créala con:  tao-wallet crear --nombre {args.nombre}")
+    return wallet.info(args.nombre, path).address
+
+
+def cmd_direccion(args: argparse.Namespace, ctx: Context) -> int:
+    ctx.out(_own_address(args, ctx))
+    return 0
+
+
+def cmd_saldo(args: argparse.Namespace, ctx: Context) -> int:
+    if args.direccion:
+        address = args.direccion
+        try:
+            ss58.decode(address)
+        except ss58.Ss58Error as exc:
+            raise UserError(f"Dirección TAO inválida: {exc}") from None
+    else:
+        address = _own_address(args, ctx)
+    chain = _chain_module(ctx)
+    rao = chain.balance_rao(address, _endpoint(args, ctx))
+    ctx.out(f"{address}")
+    ctx.out(f"Saldo libre: {format_tao(rao)} TAO")
+    return 0
+
+
+def _send(
+    args: argparse.Namespace,
+    ctx: Context,
+    *,
+    sender: str,
+    dest: str,
+    amount_rao: int,
+    purpose: str,
+) -> Any:
+    """Shared, confirmed transfer.  Shows everything before asking to sign."""
+    wallet = _wallet_module(ctx)
+    chain = _chain_module(ctx)
+    endpoint = _endpoint(args, ctx)
+    try:
+        ss58.decode(dest)
+    except ss58.Ss58Error as exc:
+        raise UserError(f"Dirección de destino inválida: {exc}") from None
+    if dest == sender:
+        raise UserError("El destino es tu propia dirección.")
+    if amount_rao <= 0:
+        raise UserError("El monto debe ser mayor que cero.")
+    _require_tty(ctx, "enviar")
+
+    balance = chain.balance_rao(sender, endpoint)
+    fee = chain.estimate_fee_rao(sender, dest, amount_rao, endpoint)
+    minimum_left = chain.existential_deposit_rao(endpoint)
+    after = balance - amount_rao - fee
+    ctx.out(f"\n{purpose}")
+    ctx.out(f"  Desde:    {sender}")
+    ctx.out(f"  Hacia:    {dest}")
+    ctx.out(f"  Monto:    {format_tao(amount_rao)} TAO")
+    ctx.out(f"  Comisión: ~{format_tao(fee)} TAO (estimada)")
+    ctx.out(f"  Saldo:    {format_tao(balance)} TAO -> quedarían {format_tao(max(after, 0))} TAO")
+    if after < minimum_left:
+        raise UserError(
+            f"Saldo insuficiente: después de enviar y pagar la comisión deben quedar al menos "
+            f"{format_tao(minimum_left)} TAO en la cuenta (depósito mínimo de la red)."
+        )
+    ctx.out("  Las transferencias en la red son irreversibles.")
+    if not _confirm(ctx, "ENVIAR", "¿Firmar y enviar?"):
+        raise UserError("Cancelado; no se envió nada.")
+    password = ctx.getpass("Contraseña de la billetera: ")
+    signer = wallet.unlock(args.nombre, _wallet_path(args, ctx), password)
+    ctx.out("Enviando y esperando inclusión en un bloque...")
+    result = chain.transfer(signer, dest, amount_rao, endpoint)
+    ctx.out(f"Enviado. Hash: {result.tx_hash}")
+    if getattr(result, "block_hash", None):
+        ctx.out(f"Bloque:  {result.block_hash}")
+    return result
+
+
+def cmd_enviar(args: argparse.Namespace, ctx: Context) -> int:
+    sender = _own_address(args, ctx)
+    _send(args, ctx, sender=sender, dest=args.a, amount_rao=tao_to_rao(args.monto), purpose="Transferencia de TAO")
+    return 0
+
+
+# --------------------------------------------------------------------------
+# real swaps through ChangeNOW (explicit confirmation at every step)
+# --------------------------------------------------------------------------
+
+
+def _show_status(ctx: Context, doc: dict) -> None:
+    status = str(doc.get("status"))
+    ctx.out(f"  estado: {status} - {describe_status(status)}")
+
+
+def _follow(args: argparse.Namespace, ctx: Context, client: ChangeNow, exchange_id: str) -> int:
+    if getattr(args, "no_seguir", False):
+        ctx.out(f"Consulta el avance con:  tao-wallet estado {exchange_id} --seguir")
+        return 0
+    ctx.out("Siguiendo el intercambio (Ctrl-C deja de mirar; el swap sigue su curso):")
+    try:
+        doc = swaplog.follow(
+            client,
+            exchange_id,
+            interval=args.intervalo,
+            timeout=args.espera,
+            sleep=ctx.sleep,
+            monotonic=ctx.monotonic,
+            on_change=lambda d: _show_status(ctx, d),
+        )
+    except KeyboardInterrupt:
+        ctx.out(f"\nDejé de mirar. Retoma con:  tao-wallet estado {exchange_id} --seguir")
+        return 0
+    status = str(doc.get("status"))
+    if status == "finished":
+        received = doc.get("amountReceive") or doc.get("amountTo") or doc.get("expectedReceiveAmount")
+        ctx.out(f"Terminado. Recibido: {received} {str(doc.get('toCurrency') or '').upper()}".rstrip())
+        swaplog.record({"id": exchange_id, "event": "finished", "received": str(received)}, ctx.env)
+        return 0
+    if status in FINAL_STATUSES:
+        ctx.out(f"El intercambio terminó como '{status}'. Guarda el id {exchange_id} para soporte de ChangeNOW.")
+        swaplog.record({"id": exchange_id, "event": status}, ctx.env)
+        return 1
+    ctx.out(f"Aún no termina (estado '{status}'). Retoma con:  tao-wallet estado {exchange_id} --seguir")
+    return 0
+
+
+def _quote_for_swap(ctx: Context, client: ChangeNow, amount: Decimal, src: str, dst: str) -> Any:
+    minimum = client.min_amount(src, dst)
+    if amount < minimum:
+        raise UserError(f"El mínimo para {src.upper()} -> {dst.upper()} es {num(minimum, 8)} {src.upper()}.")
+    estimate = client.estimate(amount, src, dst)
+    ctx.out(f"\n{num(amount)} {src.upper()} -> aproximadamente {num(estimate.amount_out)} {dst.upper()}")
+    ctx.out("  Tasa flotante: el monto final se fija cuando ChangeNOW recibe el depósito y puede variar.")
+    if estimate.speed_minutes:
+        ctx.out(f"  Demora estimada: {estimate.speed_minutes} min")
+    if estimate.warning:
+        ctx.out(f"  Aviso de ChangeNOW: {estimate.warning}")
+    return estimate
+
+
+def _require_key(client: ChangeNow) -> None:
+    if not client.api_key:
+        raise UserError(
+            "Para crear swaps necesitas una API key de ChangeNOW (gratis, en https://changenow.io/affiliate).\n"
+            "Expórtala sin guardarla en el repositorio:  export CHANGENOW_API_KEY=tu_clave"
+        )
+
+
+def cmd_vender(args: argparse.Namespace, ctx: Context) -> int:
+    client = ctx.client_factory()
+    _require_key(client)
+    dst = args.por.lower()
+    if dst == "tao":
+        raise UserError("Para vender TAO elige otra moneda en --por (por ejemplo usdtbsc).")
+    payout = args.recibir_en.strip()
+    sender = _own_address(args, ctx)
+    amount_rao = tao_to_rao(args.monto)
+    estimate = _quote_for_swap(ctx, client, args.monto, "tao", dst)
+
+    ctx.out(f"  Recibirás en: {payout}")
+    ctx.out(f"  IMPORTANTE: esa dirección debe ser tuya y de la red de '{dst}'. Esta herramienta no puede")
+    ctx.out("  verificar direcciones de otras redes; un error ahí significa perder los fondos.")
+    ctx.out(f"  Reembolsos (si el swap falla) irían a tu billetera: {sender}")
+    if not _confirm(ctx, "CREAR", "¿Crear el intercambio en ChangeNOW?"):
+        raise UserError("Cancelado; no se creó nada.")
+
+    exchange = client.create_exchange("tao", dst, args.monto, payout, refund_address=sender)
+    path = swaplog.record(
+        {
+            "id": exchange.id,
+            "event": "created",
+            "from": "tao",
+            "to": dst,
+            "amount": str(args.monto),
+            "expected": str(exchange.expected_out or estimate.amount_out),
+            "payin": exchange.payin_address,
+            "payout": exchange.payout_address,
+            "refund": sender,
+        },
+        ctx.env,
+    )
+    ctx.out(f"\nIntercambio creado. ID: {exchange.id}   (anotado en {path})")
+    ctx.out(f"Dirección de depósito de ChangeNOW: {exchange.payin_address}")
+    if exchange.payin_extra_id:
+        raise UserError(
+            f"ChangeNOW pide un memo ({exchange.payin_extra_id}) para el depósito y esta billetera no envía memos. "
+            "No deposites; deja que el intercambio expire."
+        )
+    if not ss58.is_valid(exchange.payin_address):
+        raise UserError(
+            "La dirección de depósito que entregó ChangeNOW no es una dirección TAO válida. "
+            "No se envió nada; deja que el intercambio expire."
+        )
+
+    if args.sin_enviar:
+        ctx.out(f"Envía exactamente {num(args.monto, 9)} TAO a esa dirección desde tu billetera.")
+        return _follow(args, ctx, client, exchange.id)
+
+    result = _send(
+        args,
+        ctx,
+        sender=sender,
+        dest=exchange.payin_address,
+        amount_rao=amount_rao,
+        purpose=f"Depósito del intercambio {exchange.id}",
+    )
+    swaplog.record({"id": exchange.id, "event": "deposit_sent", "tx": str(result.tx_hash)}, ctx.env)
+    return _follow(args, ctx, client, exchange.id)
+
+
+def cmd_comprar(args: argparse.Namespace, ctx: Context) -> int:
+    client = ctx.client_factory()
+    _require_key(client)
+    src = args.con.lower()
+    if src == "tao":
+        raise UserError("Para comprar TAO elige con qué moneda pagas en --con (por ejemplo usdtbsc).")
+    payout = _own_address(args, ctx)
+    estimate = _quote_for_swap(ctx, client, args.monto, src, "tao")
+    ctx.out(f"  Los TAO llegarán a tu billetera: {payout}")
+    if args.reembolso:
+        ctx.out(f"  Reembolsos (si el swap falla) irían a: {args.reembolso}")
+    else:
+        ctx.out("  Sin --reembolso: si el swap falla, tendrás que pedir la devolución a soporte de ChangeNOW.")
+    if not _confirm(ctx, "CREAR", "¿Crear el intercambio en ChangeNOW?"):
+        raise UserError("Cancelado; no se creó nada.")
+
+    exchange = client.create_exchange(src, "tao", args.monto, payout, refund_address=args.reembolso)
+    path = swaplog.record(
+        {
+            "id": exchange.id,
+            "event": "created",
+            "from": src,
+            "to": "tao",
+            "amount": str(args.monto),
+            "expected": str(exchange.expected_out or estimate.amount_out),
+            "payin": exchange.payin_address,
+            "payin_extra_id": exchange.payin_extra_id,
+            "payout": exchange.payout_address,
+            "refund": args.reembolso,
+        },
+        ctx.env,
+    )
+    ctx.out(f"\nIntercambio creado. ID: {exchange.id}   (anotado en {path})")
+    ctx.out(f"Envía exactamente {num(args.monto, 8)} {src.upper()} desde tu otra billetera a:")
+    ctx.out(f"  {exchange.payin_address}")
+    if exchange.payin_extra_id:
+        ctx.out(f"  MEMO / TAG obligatorio: {exchange.payin_extra_id}")
+    ctx.out(f"  Usa exactamente la red de '{src}'. Enviar por otra red puede significar perder los fondos.")
+    return _follow(args, ctx, client, exchange.id)
+
+
+def cmd_estado(args: argparse.Namespace, ctx: Context) -> int:
+    client = ctx.client_factory()
+    _require_key(client)
+    if args.seguir:
+        return _follow(args, ctx, client, args.id)
+    doc = client.status(args.id)
+    _show_status(ctx, doc)
+    for label, key in (
+        ("de", "fromCurrency"),
+        ("a", "toCurrency"),
+        ("depósito esperado", "expectedSendAmount"),
+        ("depósito recibido", "amountSend"),
+        ("a recibir (estimado)", "expectedReceiveAmount"),
+        ("recibido", "amountReceive"),
+        ("dirección de depósito", "payinAddress"),
+        ("dirección de pago", "payoutAddress"),
+        ("hash del pago", "payoutHash"),
+    ):
+        if doc.get(key) not in (None, ""):
+            ctx.out(f"  {label}: {doc[key]}")
+    return 0
+
+
+def cmd_swaps(args: argparse.Namespace, ctx: Context) -> int:
+    entries = swaplog.read_journal(ctx.env)
+    if not entries:
+        ctx.out("Aún no hay swaps registrados en este equipo.")
+        return 0
+    for entry in entries:
+        when = time.strftime("%Y-%m-%d %H:%M", time.gmtime(entry.get("ts", 0)))
+        detail = ""
+        if entry.get("event") == "created":
+            detail = f"{entry.get('amount')} {str(entry.get('from')).upper()} -> {str(entry.get('to')).upper()}"
+        elif entry.get("tx"):
+            detail = f"tx {entry['tx']}"
+        elif entry.get("received"):
+            detail = f"recibido {entry['received']}"
+        ctx.out(f"{when} UTC  {entry.get('id', '?'):16} {entry.get('event', '?'):13} {detail}".rstrip())
+    return 0
+
+
+# --------------------------------------------------------------------------
 # parser
 # --------------------------------------------------------------------------
 
@@ -406,6 +843,73 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--verboso", action="store_true", help="muestra cada consulta")
     p.set_defaults(func=cmd_simular)
 
+    def wallet_args(p: argparse.ArgumentParser, network: bool = False) -> None:
+        p.add_argument("--nombre", default="default", help="nombre de la billetera (default)")
+        p.add_argument("--ruta", help="carpeta de billeteras (por defecto ~/.bittensor/wallets)")
+        if network:
+            p.add_argument("--red", help="endpoint de la red (por defecto finney, la red principal)")
+
+    def follow_args(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--intervalo", type=float, default=30.0, help="segundos entre consultas de estado (30)")
+        p.add_argument("--espera", type=float, default=3600.0, help="segundos máximos siguiendo el swap (3600)")
+        p.add_argument("--no-seguir", dest="no_seguir", action="store_true", help="no esperar el resultado")
+
+    p = sub.add_parser("crear", help="crea una billetera nueva (muestra la frase semilla una sola vez)")
+    wallet_args(p)
+    p.add_argument("--palabras", type=int, choices=(12, 24), default=12, help="largo de la frase semilla (12)")
+    p.set_defaults(func=cmd_crear)
+
+    p = sub.add_parser("importar", help="recupera una billetera desde su frase semilla")
+    wallet_args(p)
+    p.set_defaults(func=cmd_importar)
+
+    p = sub.add_parser("billeteras", help="lista las billeteras de este equipo")
+    p.add_argument("--ruta", help="carpeta de billeteras")
+    p.set_defaults(func=cmd_billeteras)
+
+    p = sub.add_parser("direccion", help="muestra tu dirección para recibir TAO")
+    wallet_args(p)
+    p.set_defaults(func=cmd_direccion)
+
+    p = sub.add_parser("saldo", help="consulta el saldo en la red")
+    wallet_args(p, network=True)
+    p.add_argument("--direccion", help="consultar otra dirección en vez de tu billetera")
+    p.set_defaults(func=cmd_saldo)
+
+    p = sub.add_parser("enviar", help="envía TAO a otra dirección (pide confirmación)")
+    wallet_args(p, network=True)
+    p.add_argument("--a", required=True, help="dirección TAO de destino")
+    p.add_argument("--monto", type=_positive_decimal, required=True, help="TAO a enviar")
+    p.set_defaults(func=cmd_enviar)
+
+    p = sub.add_parser("vender", help="swap real TAO -> otra moneda por ChangeNOW")
+    wallet_args(p, network=True)
+    p.add_argument("--monto", type=_positive_decimal, required=True, help="TAO a vender")
+    p.add_argument("--por", required=True, help="ticker que recibes (ej. usdtbsc)")
+    p.add_argument("--recibir-en", dest="recibir_en", required=True, help="tu dirección en la red de esa moneda")
+    p.add_argument("--sin-enviar", dest="sin_enviar", action="store_true",
+                   help="solo crea el intercambio; el depósito lo haces tú")
+    follow_args(p)
+    p.set_defaults(func=cmd_vender)
+
+    p = sub.add_parser("comprar", help="swap real otra moneda -> TAO por ChangeNOW (pagas desde tu otra billetera)")
+    wallet_args(p)
+    p.add_argument("--monto", type=_positive_decimal, required=True, help="cantidad de la moneda con que pagas")
+    p.add_argument("--con", required=True, help="ticker con que pagas (ej. usdtbsc)")
+    p.add_argument("--reembolso", help="tu dirección en la red de pago, para devoluciones")
+    follow_args(p)
+    p.set_defaults(func=cmd_comprar)
+
+    p = sub.add_parser("estado", help="estado de un swap de ChangeNOW")
+    p.add_argument("id")
+    p.add_argument("--seguir", action="store_true", help="esperar hasta que termine")
+    p.add_argument("--intervalo", type=float, default=30.0)
+    p.add_argument("--espera", type=float, default=3600.0)
+    p.set_defaults(func=cmd_estado)
+
+    p = sub.add_parser("swaps", help="swaps creados desde este equipo")
+    p.set_defaults(func=cmd_swaps)
+
     return parser
 
 
@@ -421,7 +925,7 @@ def main(argv: "Sequence[str] | None" = None, ctx: "Context | None" = None) -> i
     except KeyboardInterrupt:
         ctx.err("\nCancelado.")
         return 130
-    except (UserError, ChangeNowError, ValueError) as exc:
+    except (UserError, ChangeNowError, WalletError, ChainError, ValueError) as exc:
         ctx.err(f"Error: {exc}")
         return 1
 
