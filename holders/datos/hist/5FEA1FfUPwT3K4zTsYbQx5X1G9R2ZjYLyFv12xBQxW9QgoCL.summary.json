@@ -1,0 +1,26 @@
+{
+ "address": "5FEA1FfUPwT3K4zTsYbQx5X1G9R2ZjYLyFv12xBQxW9QgoCL",
+ "pin_block": 9675844,
+ "genesis_account": null,
+ "final_account": {
+  "nonce": 2,
+  "consumers": 0,
+  "providers": 1,
+  "sufficients": 0,
+  "free": 121849078731730,
+  "reserved": 0,
+  "frozen": 0
+ },
+ "change_blocks": 357,
+ "first_change_block": 5946516,
+ "last_change_block": 9521560,
+ "first_change_time": "2025-07-07T18:21:48.001000Z",
+ "sum_delta_free": 121849078731730,
+ "reconciles": true,
+ "rows_with_unexplained_delta": 0,
+ "rows_with_decode_errors": 0,
+ "total_transfer_in": 142920741129451,
+ "total_transfer_out": 21071662193971,
+ "event_source": "taomarketcap",
+ "seconds_decode": 584.9
+}
