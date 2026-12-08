@@ -562,11 +562,15 @@ def _send(
         raise UserError("Cancelado; no se envió nada.")
     password = ctx.getpass("Contraseña de la billetera: ")
     signer = wallet.unlock(args.nombre, _wallet_path(args, ctx), password)
-    ctx.out("Enviando y esperando inclusión en un bloque...")
+    ctx.out("Enviando y esperando la confirmación final de la red (suele tardar menos de un minuto)...")
     result = chain.transfer(signer, dest, amount_rao, endpoint)
-    ctx.out(f"Enviado. Hash: {result.tx_hash}")
+    ctx.out(f"Enviado y confirmado. Hash: {result.tx_hash}")
     if getattr(result, "block_hash", None):
         ctx.out(f"Bloque:  {result.block_hash}")
+    if getattr(result, "fee_rao", None) is not None:
+        ctx.out(f"Comisión pagada: {format_tao(result.fee_rao)} TAO")
+    if getattr(result, "explorer_url", None):
+        ctx.out(f"Ver en el explorador: {result.explorer_url}")
     return result
 
 
