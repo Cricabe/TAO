@@ -95,8 +95,8 @@ Detalle: [`ledgers/5HMtFEQ9Kw3j4mKyQKX17HutMSB5o1jLWbFMTGgVkzeS8CCx.csv`](ledger
 - Saldo en el bloque 0 (génesis de finney, 2023-03-20): la cuenta no existía
 - Primer movimiento: bloque 6,701,815 (2025-10-20); último: bloque 9,674,263
 - Bloques con cambio de saldo: 710
-- Transferencias recibidas: 511,404.75 TAO; enviadas: 308,130.08 TAO
-- Suma de cambios = saldo final en cadena: sí; filas sin explicar por eventos: 2; bloques sin decodificar: 2
+- Transferencias recibidas: 511,404.75 TAO; enviadas: 308,899.76 TAO
+- Suma de cambios = saldo final en cadena: sí; filas sin explicar por eventos: 0; bloques sin decodificar: 0
 
 Principales orígenes:
 
@@ -108,18 +108,56 @@ Principales orígenes:
 
 Principales destinos:
 
-- `5CdY3jY6HRPY3BYigJ1Ae5c6kQrht5Br8rpU3MQaq63BHBas` (Kraken): 207,348.46 TAO
+- `5CdY3jY6HRPY3BYigJ1Ae5c6kQrht5Br8rpU3MQaq63BHBas` (Kraken): 208,118.14 TAO
 - `5EYCAe5jLQhn6ofDSvqF6iY53erXNkwhyE1aCEgvi1NNs91F` (sin etiqueta): 100,781.62 TAO
 
 Detalle: [`ledgers/5Gs1zPdtVKJ9dh1DdTRYrNPbxnkBmLCBPQ5FVMjn7mV1kUNA.csv`](ledgers/5Gs1zPdtVKJ9dh1DdTRYrNPbxnkBmLCBPQ5FVMjn7mV1kUNA.csv)
 
 ### 5. `5HeWF2M4hHtsjeaKemfVUi427sM6caTGyqZo5XvCQLE8r7qc` — Kraken
 
-Historial no reconstruido en esta corrida.
+- Saldo en el bloque 0 (génesis de finney, 2023-03-20): la cuenta no existía
+- Primer movimiento: bloque 6,701,761 (2025-10-20); último: bloque 9,674,261
+- Bloques con cambio de saldo: 729
+- Transferencias recibidas: 452,533.61 TAO; enviadas: 306,502.33 TAO
+- Suma de cambios = saldo final en cadena: sí; filas sin explicar por eventos: 0; bloques sin decodificar: 0
+
+Principales orígenes:
+
+- `5DsqKdVuoz8i8uLHqe71EMbLtJ7mSY8NbRb7LHbtFC2V9xbP` (Kraken): 268,644.08 TAO
+- `5DF933pRe3giG2UXsUvMS8497hcoRH6pzqzVjm158JPJ8rqF` (Kraken): 126,833.50 TAO
+- `5EYCAe5jLQhn6ofDSvqF6iY53erXNkwhyE1aCEgvi1NNs91F` (sin etiqueta): 57,056.03 TAO
+- `5DCs4xDf8bVv91hFDizstDed69n3x9p4C6L7pCoHVzqU9xbP` (sin etiqueta): 0.00 TAO
+- `5DXmpGHUZH5Vg3ECVbirbwPrXARhXKuFzfLfGNjpJtgz8rqF` (sin etiqueta): 0.00 TAO
+
+Principales destinos:
+
+- `5EYCAe5jLQhn6ofDSvqF6iY53erXNkwhyE1aCEgvi1NNs91F` (sin etiqueta): 153,685.05 TAO
+- `5DsqKdVuoz8i8uLHqe71EMbLtJ7mSY8NbRb7LHbtFC2V9xbP` (Kraken): 152,817.28 TAO
+
+Detalle: [`ledgers/5HeWF2M4hHtsjeaKemfVUi427sM6caTGyqZo5XvCQLE8r7qc.csv`](ledgers/5HeWF2M4hHtsjeaKemfVUi427sM6caTGyqZo5XvCQLE8r7qc.csv)
 
 ### 6. `5HbUBhvvCVsYYA1ghsHrVzSzARxhkF5yLFMctVgcENXjJ329` — Kraken
 
-Historial no reconstruido en esta corrida.
+- Saldo en el bloque 0 (génesis de finney, 2023-03-20): la cuenta no existía
+- Primer movimiento: bloque 6,701,857 (2025-10-20); último: bloque 9,673,952
+- Bloques con cambio de saldo: 693
+- Transferencias recibidas: 512,190.81 TAO; enviadas: 344,176.85 TAO
+- Suma de cambios = saldo final en cadena: sí; filas sin explicar por eventos: 0; bloques sin decodificar: 0
+
+Principales orígenes:
+
+- `5FqqXKb9zonSNKbZhEuHYjCXnmPbX9tdzMCU2gx8gir8Z8a5` (Kraken): 304,995.93 TAO
+- `5GhMqykLaSJNUFjDHdaKUEzKNig4nwWuKQJBAcMf6ZmRY4XZ` (Kraken): 152,182.42 TAO
+- `5EYCAe5jLQhn6ofDSvqF6iY53erXNkwhyE1aCEgvi1NNs91F` (sin etiqueta): 50,922.25 TAO
+- `5DptUuTvQ9twCiLNbSwJAN4nr1bRownF9vFpncT38zHoiMZe` (Kraken): 4,090.22 TAO
+- `5F7h8uhQXqUx4WKNJCVpzZJShonMwwMjFMS225JEyPfFZ8a5` (sin etiqueta): 0.00 TAO
+
+Principales destinos:
+
+- `5FqqXKb9zonSNKbZhEuHYjCXnmPbX9tdzMCU2gx8gir8Z8a5` (Kraken): 236,805.65 TAO
+- `5EYCAe5jLQhn6ofDSvqF6iY53erXNkwhyE1aCEgvi1NNs91F` (sin etiqueta): 107,371.20 TAO
+
+Detalle: [`ledgers/5HbUBhvvCVsYYA1ghsHrVzSzARxhkF5yLFMctVgcENXjJ329.csv`](ledgers/5HbUBhvvCVsYYA1ghsHrVzSzARxhkF5yLFMctVgcENXjJ329.csv)
 
 ### 7. `5GaTCa1ZEBTjfiSq9965mvaDkc8YgWnsHzrdVXMmmzWDy3iJ` — Kraken
 
@@ -148,12 +186,12 @@ Detalle: [`ledgers/5GaTCa1ZEBTjfiSq9965mvaDkc8YgWnsHzrdVXMmmzWDy3iJ.csv`](ledger
 - Saldo en el bloque 0 (génesis de finney, 2023-03-20): la cuenta no existía
 - Primer movimiento: bloque 6,084,503 (2025-07-26); último: bloque 7,710,535
 - Bloques con cambio de saldo: 506
-- Transferencias recibidas: 128,892.25 TAO; enviadas: 0.00 TAO
-- Suma de cambios = saldo final en cadena: sí; filas sin explicar por eventos: 2; bloques sin decodificar: 2
+- Transferencias recibidas: 129,499.33 TAO; enviadas: 0.00 TAO
+- Suma de cambios = saldo final en cadena: sí; filas sin explicar por eventos: 0; bloques sin decodificar: 0
 
 Principales orígenes:
 
-- `5EiXej3AwjKqb9mjQAf29JG5HJf9Dwtt8CjvDqA8biprWTiN` (Coinbase): 72,958.52 TAO
+- `5EiXej3AwjKqb9mjQAf29JG5HJf9Dwtt8CjvDqA8biprWTiN` (Coinbase): 73,565.60 TAO
 - `5DunDrFV6BPbzsgLZUtMQtCq7w9fcUEbM59BUwx5E7N9Bn5E` (Coinbase): 35,897.02 TAO
 - `5FV99mBYw3tYrMTXXe52PDa69an1AE19aTrpnB4kzxW73yUj` (Coinbase): 20,036.71 TAO
 - `5EF6xNhK2mEnniSFFFbSd3G46GhgF7vXZn75BEZfrnJpWTiN` (sin etiqueta): 0.00 TAO

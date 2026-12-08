@@ -17,10 +17,10 @@
  "first_change_time": "2025-10-20T16:09:48Z",
  "sum_delta_free": 5590448372216,
  "reconciles": true,
- "rows_with_unexplained_delta": 2,
- "rows_with_decode_errors": 2,
- "total_transfer_in": 511404746811103,
- "total_transfer_out": 308130076211019,
+ "rows_with_unexplained_delta": 0,
+ "rows_with_decode_errors": 0,
+ "total_transfer_in": 511404746821103,
+ "total_transfer_out": 308899764450929,
  "event_source": "taomarketcap",
  "seconds_decode": 2239.1
 }

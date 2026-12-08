@@ -8,5 +8,5 @@ Estado al guardar: ver `git log`. El informe es `README.md` (lo genera `scripts/
   1. `python scripts/history.py <dir> <carpeta_hist> 9675844 --max-changes 8000 --no-decode` (bisección contra nodos archivo; necesita `lib.py`)
   2. `python scripts/decode_tmc.py <dir> <carpeta_hist> 9675844` (eventos vía API pública de taomarketcap)
   3. `python scripts/build_report.py <carpeta holders del repo>`
-- Pendiente: verificación independiente del ranking y de las etiquetas (los agentes fallaron por límite de uso); reintentar bloques con error de decodificación (`rows_with_decode_errors` en cada summary).
+- Pendiente: verificación independiente del ranking y de las etiquetas (los agentes fallaron por límite de uso).
 - Billetera (`taowallet/`): completa; nunca se envió una transacción real con fondos.
