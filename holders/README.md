@@ -92,7 +92,26 @@ Detalle: [`ledgers/5HMtFEQ9Kw3j4mKyQKX17HutMSB5o1jLWbFMTGgVkzeS8CCx.csv`](ledger
 
 ### 4. `5Gs1zPdtVKJ9dh1DdTRYrNPbxnkBmLCBPQ5FVMjn7mV1kUNA` — Kraken
 
-Historial no reconstruido en esta corrida.
+- Saldo en el bloque 0 (génesis de finney, 2023-03-20): la cuenta no existía
+- Primer movimiento: bloque 6,701,815 (2025-10-20); último: bloque 9,674,263
+- Bloques con cambio de saldo: 710
+- Transferencias recibidas: 511,404.75 TAO; enviadas: 308,130.08 TAO
+- Suma de cambios = saldo final en cadena: sí; filas sin explicar por eventos: 2; bloques sin decodificar: 2
+
+Principales orígenes:
+
+- `5CdY3jY6HRPY3BYigJ1Ae5c6kQrht5Br8rpU3MQaq63BHBas` (Kraken): 351,202.03 TAO
+- `5HgxWMaJJsEGPzaV8AFdu9gPAwnsGWyfFBkHR83fm9d2i5Pf` (Kraken): 112,044.95 TAO
+- `5EYCAe5jLQhn6ofDSvqF6iY53erXNkwhyE1aCEgvi1NNs91F` (sin etiqueta): 48,157.77 TAO
+- `5CkTnWd84DzL6UR2qTHiK8qtHiaFsiJS4vz7zi6SpLxTHBas` (sin etiqueta): 0.00 TAO
+- `5HmjBAVEsKjRVPm4ur92iTubRkCmf2U1ymcjiaS7j9Wri5Pf` (sin etiqueta): 0.00 TAO
+
+Principales destinos:
+
+- `5CdY3jY6HRPY3BYigJ1Ae5c6kQrht5Br8rpU3MQaq63BHBas` (Kraken): 207,348.46 TAO
+- `5EYCAe5jLQhn6ofDSvqF6iY53erXNkwhyE1aCEgvi1NNs91F` (sin etiqueta): 100,781.62 TAO
+
+Detalle: [`ledgers/5Gs1zPdtVKJ9dh1DdTRYrNPbxnkBmLCBPQ5FVMjn7mV1kUNA.csv`](ledgers/5Gs1zPdtVKJ9dh1DdTRYrNPbxnkBmLCBPQ5FVMjn7mV1kUNA.csv)
 
 ### 5. `5HeWF2M4hHtsjeaKemfVUi427sM6caTGyqZo5XvCQLE8r7qc` — Kraken
 
@@ -104,7 +123,25 @@ Historial no reconstruido en esta corrida.
 
 ### 7. `5GaTCa1ZEBTjfiSq9965mvaDkc8YgWnsHzrdVXMmmzWDy3iJ` — Kraken
 
-Historial no reconstruido en esta corrida.
+- Saldo en el bloque 0 (génesis de finney, 2023-03-20): la cuenta no existía
+- Primer movimiento: bloque 6,862,262 (2025-11-11); último: bloque 9,672,395
+- Bloques con cambio de saldo: 96
+- Transferencias recibidas: 216,908.71 TAO; enviadas: 28,821.98 TAO
+- Suma de cambios = saldo final en cadena: sí; filas sin explicar por eventos: 0; bloques sin decodificar: 0
+
+Principales orígenes:
+
+- `5DZku2GTSHEfW5a7sbFHcUNpt2xnULdGCokitfxCoiyas47M` (Kraken): 193,735.50 TAO
+- `5EYCAe5jLQhn6ofDSvqF6iY53erXNkwhyE1aCEgvi1NNs91F` (sin etiqueta): 22,000.00 TAO
+- `5CDSZM4R7Edm6YM92SeoUSCkd7J3WtWTbh7v6hdYjJsAKMpn` (sin etiqueta): 1,173.21 TAO
+- `5CamVtCpixSKMXLcasPREqZ2dd9wkiGzH2hThQpMMdggKMpn` (sin etiqueta): 0.00 TAO
+- `5DApjM19twXafvFSUff5Jk2KJKBULN834grndcDPpf1G129n` (sin etiqueta): 0.00 TAO
+
+Principales destinos:
+
+- `5DoJJaDvjZsEdBvGip3uQz8RHbT7tT7rkwGeZZ789DcoM29n` (Kraken): 28,821.98 TAO
+
+Detalle: [`ledgers/5GaTCa1ZEBTjfiSq9965mvaDkc8YgWnsHzrdVXMmmzWDy3iJ.csv`](ledgers/5GaTCa1ZEBTjfiSq9965mvaDkc8YgWnsHzrdVXMmmzWDy3iJ.csv)
 
 ### 8. `5ChHTBkaE1VgK5NX59uHuZoK8VQShojKBB1sGfXaZQpxVDCi` — Coinbase
 
