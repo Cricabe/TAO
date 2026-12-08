@@ -1,0 +1,6 @@
+bloque,fecha_utc,tipo,delta_libre_tao,saldo_libre_tao,entradas,salidas,comisiones_tao,llamadas,hashes,no_explicado_tao
+9518098,2026-11-16T09:22:00Z,created+transfer_in,0.02,0.02,5GWC5rggWzgm4s8tUQMy8HgHThz3iR6CbHL6GBFKRL1hyCRc:0.02,,0.0,Balances.transfer_keep_alive,0xff5f45ec12f1690fd1f59265f9f0db556395f6bf3d1eb8b2fb6014e1a726410f,0.0
+9518110,2026-11-16T09:24:24Z,transfer_out,-0.010104319,0.009895681,,5HDzDKV6Cn4UQhZhp8XsKzfbr67YcZHrdptFPrKWCzMt5VGr:0.01,0.000104319,Balances.transfer_allow_death,0x6ced2f226474d034fea59531f093bcb5506f7086f4df7aeaa3a77abbecf1d0f3,0.0
+9532923,2026-11-18T10:47:00Z,transfer_in,155482.211,155482.220895681,5HDzDKV6Cn4UQhZhp8XsKzfbr67YcZHrdptFPrKWCzMt5VGr:155482.211,,0.0,Balances.transfer_allow_death,0x05c88777cd78e7a31f09305075d24092cf4baaa3d903b8a0a3bc60ab66edd369,0.0
+9574670,2026-11-24T06:01:48Z,transfer_in,1.0,155483.220895681,5HDzDKV6Cn4UQhZhp8XsKzfbr67YcZHrdptFPrKWCzMt5VGr:1.0,,0.0,Balances.transfer_allow_death,0x0686debcaf73b4d405591f9e4ecc26f010e80f84395585ed2249974e8295bde1,0.0
+9580873,2026-11-25T02:42:24Z,transfer_in,288914.481,444397.701895681,5HDzDKV6Cn4UQhZhp8XsKzfbr67YcZHrdptFPrKWCzMt5VGr:288914.481,,0.0,Balances.transfer_allow_death,0x925408c92182193b2e3e7f37d2c7af7fcb4b839406ea0376812f01afb2ab4065,0.0
