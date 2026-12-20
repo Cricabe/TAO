@@ -83,9 +83,11 @@ Cada swap se anota en `~/.taowallet/swaps.jsonl` antes de depositar.
 ## Límites conocidos
 
 - Las transferencias y los swaps reales **no se han ejecutado con fondos**. Se
-  probó todo hasta la firma (transacción armada y firmada contra la red real
-  con una llave sin fondos, sin enviarla). Haz la primera operación con un
-  monto pequeño.
+  probó todo hasta la firma: la transacción se arma y se firma contra la red
+  real con una llave sin fondos, y el propio nodo la valida sin ejecutarla
+  (responde "sin fondos", no "firma inválida"). Verificado el 2026-12-20 con el
+  runtime 600 de la red y `bittensor` 11.3.8 (también funciona con 11.3.15).
+  Haz la primera operación con un monto pequeño.
 - La herramienta no puede validar direcciones de otras redes (la dirección
   donde recibes USDT, por ejemplo).
 - Nada aquí es asesoría financiera.
