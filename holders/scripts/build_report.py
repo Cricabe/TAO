@@ -2,12 +2,13 @@
 import csv, json, os, sys, collections
 H = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = sys.argv[1]
-PIN, PIN_HASH = 9675844, "0x3049c2bd179a517a5ed810d227840d88d2ceb26d2700a9909158de1a2ca037f8"
+STATS = json.loads(open(sys.argv[2]).read().strip().splitlines()[-1])  # last line of the account-scan log
+PIN, PIN_HASH, DATE = STATS["block"], STATS["hash"], sys.argv[3]
 tao = lambda rao: f"{rao/1e9:,.2f}"
 rank = json.load(open(f"{H}/ranking_top500.json"))
 labels = {}
 for ex in json.load(open(f"{H}/dl/tmc_exchanges.json")):
-    for a in ex["coldkeys"]: labels[a] = ex["exchange"]
+    for a in ex["coldkeys"]: labels[a] = ex["exchange"].replace("\u2024", ".")
 holders = [r for r in rank if not r["protocol"]]
 top = holders[:10]
 os.makedirs(f"{OUT}/ledgers", exist_ok=True)
@@ -20,12 +21,25 @@ with open(f"{OUT}/cuentas_protocolo.csv", "w", newline="") as f:
     for r in rank:
         if r["protocol"]: w.writerow([r["address"], r["free"]/1e9])
 L = ["# Top 10 tenedores de TAO", "",
-     f"Foto de la cadena en el bloque **{PIN:,}** (`{PIN_HASH}`), 2026-12-08.", "",
+     f"Foto de la cadena en el bloque **{PIN:,}** (`{PIN_HASH}`), {DATE}.", "",
      "Total = saldo libre + reservado + stake valorizado en TAO al precio de cada subnet en ese bloque.",
      "Se excluyen las cuentas del protocolo (ver al final).", "",
      "| # | Dirección | Etiqueta (explorador) | Libre | Stake | Total TAO |", "|---|---|---|---:|---:|---:|"]
 for i, r in enumerate(top, 1):
     L.append(f"| {i} | `{r['address']}` | {labels.get(r['address'], 'sin etiqueta')} | {tao(r['free'])} | {tao(r['staked_tao'])} | {tao(r['total'])} |")
+PREV = f"{H}/snap_9675844/ranking_top500.json"
+if os.path.exists(PREV):
+    old = [r for r in json.load(open(PREV)) if not r["protocol"]]
+    oldpos = {r["address"]: (i, r["total"]) for i, r in enumerate(old, 1)}
+    L += ["", "## Cambios desde la foto anterior (bloque 9.675.844, 2026-12-08)", "",
+          "| # hoy | Dirección | # antes | Total antes | Total hoy | Cambio TAO |", "|---|---|---|---:|---:|---:|"]
+    for i, r in enumerate(top, 1):
+        p, t = oldpos.get(r["address"], (None, 0))
+        L.append(f"| {i} | `{r['address'][:8]}…` | {p if p and p <= 500 else 'fuera del top 500'} | {tao(t)} | {tao(r['total'])} | {(r['total'] - t)/1e9:+,.2f} |")
+    newset = {r["address"] for r in top}
+    for i, r in enumerate(old[:10], 1):
+        if r["address"] not in newset:
+            L.append(f"\nSalió del top 10: `{r['address']}` (antes #{i}, {tao(r['total'])} TAO).")
 L += ["", "## Historial por billetera", "",
       "Cada fila de `ledgers/<dirección>.csv` es un bloque donde cambió el saldo libre de la cuenta, desde su primer movimiento.", ""]
 for i, r in enumerate(top, 1):
@@ -60,7 +74,7 @@ L += ["## Cuentas del protocolo (excluidas)", "",
       "Cuentas sin llave privada, controladas por la lógica de la cadena (su clave pública empieza con `modl`). Guardan el TAO en stake y las reservas de las subnets; contarlas duplicaría el stake de los tenedores.", "",
       "| Dirección | TAO |", "|---|---:|"] + [f"| `{r['address']}` | {tao(r['free'])} |" for r in prot]
 L += ["", "## Método", "",
-      "1. Se leyeron todas las cuentas (`System.Account`, 634.570) y todas las posiciones de stake en el bloque fijado, directo de un nodo archivo. La suma de saldos coincide exactamente con `Balances.TotalIssuance` (11.807.028,78 TAO).",
+      f"1. Se leyeron todas las cuentas (`System.Account`, {STATS['accounts']:,}) y todas las posiciones de stake en el bloque fijado, directo de un nodo archivo. Suma de saldos libres + reservados: {STATS['sum_free_tao'] + STATS['sum_reserved_tao']:,.2f} TAO; `Balances.TotalIssuance`: {STATS['balances_total_issuance_tao']:,.2f} TAO.",
       "2. Historial: se consultó el saldo de cada billetera cada 20.000 bloques desde el bloque 0 y se buscó por bisección cada bloque donde cambió.",
       "3. Los eventos de cada uno de esos bloques se tomaron de la API pública de taomarketcap y se cruzaron con el cambio de saldo leído de la cadena.", "",
       "## Límites", "",

@@ -1,6 +1,6 @@
 {
  "address": "5ChHTBkaE1VgK5NX59uHuZoK8VQShojKBB1sGfXaZQpxVDCi",
- "pin_block": 9675844,
+ "pin_block": 9762032,
  "genesis_account": null,
  "final_account": {
   "nonce": 0,
@@ -22,5 +22,6 @@
  "total_transfer_in": 129499331640673,
  "total_transfer_out": 0,
  "event_source": "taomarketcap",
- "seconds_decode": 879.4
+ "reused_blocks": 506,
+ "seconds_decode": 0.0
 }

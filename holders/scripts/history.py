@@ -349,7 +349,11 @@ def main():
     # make sure the block before each change is cached (it is, by construction) and has a hash
     state.fetch([c - 1 for c in changes])
     if "--no-decode" in opt:
-        decoded = {c: {"block": c, "hash": state.hashes[c], "events": [], "extrinsics": [], "errors": ["not decoded"]} for c in changes}
+        # Events are decoded separately (decode_tmc.py); keep earlier raw/ledger files intact.
+        summary["seconds_total"] = round(time.time() - t0, 1)
+        json.dump(summary, open(os.path.join(out_dir, f"{address}.summary.json"), "w"), indent=1)
+        log("summary (no decode): " + json.dumps(summary))
+        return
     else:
         decoded = asyncio.run(decode_blocks(address, changes, state.hashes, log))
     ledger = [classify(address, decoded[c], state.vals[c - 1], state.vals[c]) for c in changes]

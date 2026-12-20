@@ -55,8 +55,16 @@ def main():
     vals = {int(k): v for k, v in c["vals"].items()}
     changes = sorted(h for h in vals if h > 0 and (h - 1) in vals and vals[h] != vals[h - 1])
     t0 = time.time()
+    # Reuse blocks already decoded without errors in an earlier run (history does not change).
+    prev = {}
+    if os.path.exists(f"{out_dir}/{address}.raw.jsonl"):
+        for line in open(f"{out_dir}/{address}.raw.jsonl"):
+            r = json.loads(line)
+            if not r.get("errors"): prev[r["block"]] = r
+    todo = [n for n in changes if n not in prev]
     with ThreadPoolExecutor(4) as ex:
-        recs = list(ex.map(lambda n: one(address, n), changes))
+        fresh = dict(zip(todo, ex.map(lambda n: one(address, n), todo)))
+    recs = [prev.get(n) or fresh[n] for n in changes]
     ledger = []
     for n, rec in zip(changes, recs):
         row = classify(address, rec, vals[n - 1], vals[n]); row["timestamp"] = rec.get("timestamp_iso")
@@ -76,7 +84,7 @@ def main():
          "rows_with_decode_errors": sum(1 for r in recs if r["errors"]),
          "total_transfer_in": sum(t["amount"] for r in ledger for t in r["transfers_in"]),
          "total_transfer_out": sum(t["amount"] for r in ledger for t in r["transfers_out"]),
-         "event_source": "taomarketcap", "seconds_decode": round(time.time() - t0, 1)}
+         "event_source": "taomarketcap", "reused_blocks": len(changes) - len(todo), "seconds_decode": round(time.time() - t0, 1)}
     json.dump(s, open(f"{out_dir}/{address}.summary.json", "w"), indent=1)
     print(json.dumps(s))
 main()

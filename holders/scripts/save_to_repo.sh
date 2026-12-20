@@ -10,4 +10,4 @@ gzip -9 -c $S/accounts.tsv > $R/datos/accounts.tsv.gz
 gzip -9 -c $S/stake.tsv > $R/datos/stake.tsv.gz
 gzip -9 -c $S/stake.tsv.positions.jsonl > $R/datos/stake.positions.jsonl.gz
 cp $S/hist/*.json $S/hist/*.jsonl $R/datos/hist/ 2>/dev/null || true
-python3 $S/scripts/build_report.py $R
+python3 $S/scripts/build_report.py $R $S/scan_accounts2.log "${REPORT_DATE:-$(date -u +%F)}"
